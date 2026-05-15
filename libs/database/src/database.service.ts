@@ -10,9 +10,11 @@ export class DatabaseService implements OnModuleDestroy {
   public db!: ReturnType<typeof drizzle>;
 
   constructor() {
-    const connectionString =
-      // 'postgresql://eventflowapp:eventflow_password@localhost:5432/eventflowapp?schema=public';
-      process.env.DATABASE_URL;
+    const connectionString = (
+      process.env.DATABASE_URL ||
+      'postgres://eventflowapp:eventflow_password@postgres:5433/eventflowapp'
+    ).replace('?schema=public', '');
+
     console.log(connectionString);
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
@@ -25,7 +27,6 @@ export class DatabaseService implements OnModuleDestroy {
   }
 
   async onModuleDestroy() {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
     await this.pool.end();
     console.log('Database connection closed');
   }
