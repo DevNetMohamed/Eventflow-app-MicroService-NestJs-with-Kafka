@@ -4,20 +4,20 @@ import { LoginDto, RegisterDto } from '@app/common';
 
 @Controller('auth')
 export class AuthController {
-    constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService) {}
 
-    @Post('register')
-    register(@Body() registerDto: RegisterDto){
-        return this.authService.register(registerDto);
-    }
+  @Post('register')
+  register(@Body() registerDto: RegisterDto) {
+    return this.authService.register(registerDto);
+  }
 
-    @Post('login')
-    login(@Body() loginDto: LoginDto){
-        return this.authService.login(loginDto);
-    }
+  @Post('login')
+  login(@Body() loginDto: LoginDto) {
+    return this.authService.login(loginDto);
+  }
 
-    @Get('profile')
-    getprofile(@Headers("autherization") autherization: string){
-        return this.authService.getProfile(autherization)
-    }
+  @Get('profile')
+  getprofile(@Headers('autherization') autherization: string) {
+    return this.authService.getProfile(autherization);
+  }
 }

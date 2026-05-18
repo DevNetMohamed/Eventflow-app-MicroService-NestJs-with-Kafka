@@ -5,7 +5,6 @@ import {
   Headers,
   Param,
   ParseUUIDPipe,
-  Patch,
   Post,
   Put,
 } from '@nestjs/common';
@@ -71,6 +70,4 @@ export class EventsServiceController {
   ) {
     return this.eventsServiceService.cancel(id, userId, userRole);
   }
-
-  
 }

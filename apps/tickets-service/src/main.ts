@@ -9,11 +9,12 @@ async function bootstrap() {
     new ValidationPipe({
       transform: true,
       whitelist: true,
-      forbidNonWhitelisted: true
-    })
-  )
+      forbidNonWhitelisted: true,
+    }),
+  );
   await app.listen(SERVICES_PORTS.TICKETS_SERVICE);
-  console.log(`ticket service is running on port ${SERVICES_PORTS.TICKETS_SERVICE}`);
-  
+  console.log(
+    `ticket service is running on port ${SERVICES_PORTS.TICKETS_SERVICE}`,
+  );
 }
 bootstrap();
