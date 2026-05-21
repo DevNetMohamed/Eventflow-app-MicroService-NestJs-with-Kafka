@@ -16,6 +16,5 @@ async function bootstrap() {
 
   await app.listen(SERVICES_PORTS.AUTH_SERVICE);
   console.log(`auth service is running in port ${SERVICES_PORTS.AUTH_SERVICE}`);
-  
 }
 bootstrap();

@@ -2,6 +2,7 @@ import {
   CheckInTicketDto,
   PurcheseTicketDto,
   SERVICES_PORTS,
+  TicketRespoce,
 } from '@app/common';
 import { HttpService } from '@nestjs/axios';
 import { HttpException, Injectable } from '@nestjs/common';
@@ -13,10 +14,47 @@ export class TicketService {
 
   constructor(private readonly httpService: HttpService) {}
 
-  async purchase(data: PurcheseTicketDto, userId: string) {
+  async purchase(
+    data: PurcheseTicketDto,
+    userId: string,
+  ): Promise<TicketRespoce[]> {
     try {
       const response = await firstValueFrom(
-        this.httpService.post(`${this.ticketServiceUrl}/purchase`, data, {
+        this.httpService.post<TicketRespoce[]>(
+          `${this.ticketServiceUrl}/purchase`,
+          data,
+          {
+            headers: { 'x-user-id': userId },
+          },
+        ),
+      );
+      return response.data;
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async findMyTicket(userId: string): Promise<TicketRespoce[]> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get<TicketRespoce[]>(
+          `${this.ticketServiceUrl}/my-ticket`,
+          {
+            headers: { 'x-user-id': userId },
+          },
+        ),
+      );
+
+      return response.data;
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async findOne(id: string, userId: string): Promise<TicketRespoce> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get<TicketRespoce>(`${this.ticketServiceUrl}/${id}`, {
           headers: { 'x-user-id': userId },
         }),
       );
@@ -26,37 +64,10 @@ export class TicketService {
     }
   }
 
-  async findMyTicket(userId: string) {
+  async cancel(id: string, userId: string): Promise<TicketRespoce> {
     try {
       const response = await firstValueFrom(
-        this.httpService.get(`${this.ticketServiceUrl}/my-ticket`, {
-          headers: { 'x-user-id': userId },
-        }),
-      );
-
-      return response.data;
-    } catch (error) {
-      return this.handleError(error);
-    }
-  }
-
-  async findOne(id: string, userId: string) {
-    try {
-      const response = await firstValueFrom(
-        this.httpService.get(`${this.ticketServiceUrl}/${id}`, {
-          headers: { 'x-user-id': userId },
-        }),
-      );
-      return response.data;
-    } catch (error) {
-      return this.handleError(error);
-    }
-  }
-
-  async cancel(id: string, userId: string) {
-    try {
-      const response = await firstValueFrom(
-        this.httpService.post(
+        this.httpService.post<TicketRespoce>(
           `${this.ticketServiceUrl}/${id}/cancel`,
           {},
           {
@@ -70,12 +81,19 @@ export class TicketService {
     }
   }
 
-  async chackIn(data: CheckInTicketDto, ororganizerId: string) {
+  async chackIn(
+    data: CheckInTicketDto,
+    ororganizerId: string,
+  ): Promise<TicketRespoce> {
     try {
       const response = await firstValueFrom(
-        this.httpService.post(`${this.ticketServiceUrl}/check-in`, data, {
-          headers: { 'x-user-id': ororganizerId },
-        }),
+        this.httpService.post<TicketRespoce>(
+          `${this.ticketServiceUrl}/check-in`,
+          data,
+          {
+            headers: { 'x-user-id': ororganizerId },
+          },
+        ),
       );
 
       return response.data;
@@ -84,12 +102,18 @@ export class TicketService {
     }
   }
 
-  async findEventTicket(eventId: string, ororganizerId: string) {
+  async findEventTicket(
+    eventId: string,
+    ororganizerId: string,
+  ): Promise<TicketRespoce[]> {
     try {
       const response = await firstValueFrom(
-        this.httpService.get(`${this.ticketServiceUrl}/event/${eventId}`, {
-          headers: { 'x-user-id': ororganizerId },
-        }),
+        this.httpService.get<TicketRespoce[]>(
+          `${this.ticketServiceUrl}/event/${eventId}`,
+          {
+            headers: { 'x-user-id': ororganizerId },
+          },
+        ),
       );
 
       return response.data;
