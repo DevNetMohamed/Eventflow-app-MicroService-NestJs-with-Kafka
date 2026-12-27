@@ -1,4 +1,9 @@
-import { SERVICES_PORTS } from '@app/common';
+import {
+  CreateEventDto,
+  EventResponce,
+  SERVICES_PORTS,
+  UpdateEventDto,
+} from '@app/common';
 import { HttpService } from '@nestjs/axios';
 import { HttpException, Injectable } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
@@ -6,12 +11,16 @@ import { firstValueFrom } from 'rxjs';
 @Injectable()
 export class EventService {
   private readonly eventServiceUrl = `http://localhost:${SERVICES_PORTS.EVENTS_SERVICE}`;
-
   constructor(private readonly httpService: HttpService) {}
-  async create(data: object, userId: string, userRole: string) {
+
+  async create(
+    data: CreateEventDto,
+    userId: string,
+    userRole: string,
+  ): Promise<EventResponce> {
     try {
       const response = await firstValueFrom(
-        this.httpService.post(this.eventServiceUrl, data, {
+        this.httpService.post<EventResponce>(this.eventServiceUrl, data, {
           headers: { 'x-user-id': userId, 'x-userRole': userRole },
         }),
       );
@@ -21,10 +30,10 @@ export class EventService {
     }
   }
 
-  async findAll() {
+  async findAll(): Promise<EventResponce[]> {
     try {
       const response = await firstValueFrom(
-        this.httpService.get(this.eventServiceUrl),
+        this.httpService.get<EventResponce[]>(this.eventServiceUrl),
       );
       return response.data;
     } catch (error) {
@@ -32,12 +41,15 @@ export class EventService {
     }
   }
 
-  async findMyEvent(userId: string) {
+  async findMyEvent(userId: string): Promise<EventResponce[]> {
     try {
       const response = await firstValueFrom(
-        this.httpService.get(`${this.eventServiceUrl}/my-event`, {
-          headers: { 'x-user-id': userId },
-        }),
+        this.httpService.get<EventResponce[]>(
+          `${this.eventServiceUrl}/my-event`,
+          {
+            headers: { 'x-user-id': userId },
+          },
+        ),
       );
       return response.data;
     } catch (error) {
@@ -45,10 +57,10 @@ export class EventService {
     }
   }
 
-  async findOne(id: string) {
+  async findOne(id: string): Promise<EventResponce[]> {
     try {
       const response = await firstValueFrom(
-        this.httpService.get(`${this.eventServiceUrl}/${id}`),
+        this.httpService.get<EventResponce[]>(`${this.eventServiceUrl}/${id}`),
       );
 
       return response.data;
@@ -57,12 +69,21 @@ export class EventService {
     }
   }
 
-  async update(id: string, data: object, userId: string, userRole: string) {
+  async update(
+    id: string,
+    data: UpdateEventDto,
+    userId: string,
+    userRole: string,
+  ): Promise<EventResponce> {
     try {
       const response = await firstValueFrom(
-        this.httpService.put(`${this.eventServiceUrl}/${id}`, data, {
-          headers: { 'x-user-id': userId, 'x-user-role': userRole },
-        }),
+        this.httpService.put<EventResponce>(
+          `${this.eventServiceUrl}/${id}`,
+          data,
+          {
+            headers: { 'x-user-id': userId, 'x-user-role': userRole },
+          },
+        ),
       );
       return response.data;
     } catch (error) {
@@ -70,10 +91,14 @@ export class EventService {
     }
   }
 
-  async publich(id: string, userId: string, userRole: string) {
+  async publich(
+    id: string,
+    userId: string,
+    userRole: string,
+  ): Promise<EventResponce> {
     try {
       const response = await firstValueFrom(
-        this.httpService.post(
+        this.httpService.post<EventResponce>(
           `${this.eventServiceUrl}/${id}/publich`,
           {},
           {
@@ -87,10 +112,14 @@ export class EventService {
     }
   }
 
-  async cancel(id: string, userId: string, userRole: string) {
+  async cancel(
+    id: string,
+    userId: string,
+    userRole: string,
+  ): Promise<EventResponce> {
     try {
       const response = await firstValueFrom(
-        this.httpService.post(
+        this.httpService.post<EventResponce>(
           `${this.eventServiceUrl}/${id}/cancel`,
           {},
           {

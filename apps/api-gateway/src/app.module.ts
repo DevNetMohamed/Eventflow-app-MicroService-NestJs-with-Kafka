@@ -6,6 +6,7 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { EventModule } from './events/events.module';
 import { JwtStrategy } from 'apps/auth-service/src/jwt.strategy';
+import { TicketModule } from './tickets/ticket.module';
 
 @Module({
   imports: [
@@ -13,8 +14,9 @@ import { JwtStrategy } from 'apps/auth-service/src/jwt.strategy';
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'secret',
     }),
-    AppModule,
+    AuthModule,
     EventModule,
+    TicketModule,
   ],
   controllers: [AppController],
   providers: [AppService, JwtStrategy],

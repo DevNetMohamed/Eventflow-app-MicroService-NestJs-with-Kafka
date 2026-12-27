@@ -1,8 +1,10 @@
 import 'dotenv/config';
 import { defineConfig } from 'drizzle-kit';
 
-const dbUrl = (process.env.DATABASE_URL || 'postgres://eventflowapp:eventflow_password@postgres:5433/eventflowapp')
-  .replace('?schema=public', '');
+const dbUrl = (
+  process.env.DATABASE_URL ||
+  'postgres://eventflowapp:eventflow_password@postgres:5433/eventflowapp'
+).replace('?schema=public', '');
 
 console.log('DATABASE_URL =>', dbUrl);
 

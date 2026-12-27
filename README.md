@@ -1,98 +1,163 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+# 🎟️ Eventflow App — Microservices with NestJS & Kafka
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Event ticketing backend built as NestJS microservices with Kafka and PostgreSQL.
 
-## Description
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/devnetmohamed/eventflow-app-microservice-nestjs-with-kafka?utm_source=readme&utm_medium=badge)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Overview
 
-## Project setup
+EventFlow lets users register, create and browse events, and buy tickets. Organizers can publish events and check tickets in. Clients talk to an API gateway over HTTP, the gateway calls the internal services over HTTP, and services publish domain events to Kafka. The notifications service consumes them and sends email.
 
-```bash
-$ pnpm install
+**Status:** work in progress. See [Known limitations](#known-limitations) before running the full flow.
+
+## Architecture
+
+![EventFlow architecture diagram](docs/eventflow-architecture.png)
+
+```
+  Client
+    |
+    v
+  API Gateway (:2023)
+    |-- HTTP --> Auth Service (:2025) ------.
+    |-- HTTP --> Events Service (:2028) ----+--> PostgreSQL
+    '-- HTTP --> Tickets Service (:8004) ---'
+  
+  Auth / Events / Tickets --> Kafka --> Notifications Service (:1006) --> MailHog
 ```
 
-## Compile and run the project
+| Service | Port | Responsibility |
+|---|---|---|
+| api-gateway | 2023 | Public HTTP entry point, JWT guard |
+| auth-service | 2025 | Registration, login, profile |
+| events-service | 2028 | Create, update, publish and list events |
+| tickets-service | 8004 | Purchase, cancel and check in tickets |
+| notifications-service | 1006 | Email on Kafka events |
 
-```bash
-# development
-$ pnpm run start
+## Tech stack
 
-# watch mode
-$ pnpm run start:dev
+- NestJS 11 monorepo in TypeScript
+- Apache Kafka through KafkaJS
+- PostgreSQL 16 with Drizzle ORM
+- JWT authentication with Passport
+- Nodemailer with MailHog for local email
+- Docker Compose, pnpm and Jest
 
-# production mode
-$ pnpm run start:prod
+## Project structure
+
+```
+apps/
+  api-gateway/
+  auth-service/
+  events-service/
+  tickets-service/
+  notifications-service/
+libs/
+  common/      DTOs, interfaces, constants
+  database/    Drizzle connection and schema
+  kafka/       Kafka module and topic names
+drizzle/       SQL migrations
 ```
 
-## Run tests
+## Getting started
+
+You need Node.js 20, pnpm and Docker with Compose.
 
 ```bash
-# unit tests
-$ pnpm run test
+git clone https://github.com/DevNetMohamed/Eventflow-app-MicroService-NestJs-with-Kafka.git
+cd Eventflow-app-MicroService-NestJs-with-Kafka
+pnpm install
 
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+# infrastructure only
+docker compose up -d zookeeper kafka kafka-ui postgres mailhog
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Set these variables in every terminal that runs a service, then apply the migrations:
 
 ```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+export DATABASE_URL=postgres://eventflowapp:eventflow_password@localhost:5433/eventflowapp
+export KAFKA_BROKER=localhost:9093
+export JWT_SECRET=change-me
+export JWT_SERCET=change-me   # auth-service signs with this spelling
+
+pnpm drizzle-kit migrate
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Start each service in its own terminal:
 
-## Resources
+```bash
+pnpm start:dev api-gateway
+pnpm start:dev auth-service
+pnpm start:dev events-service
+pnpm start:dev tickets-service
+pnpm start:dev notifications-service
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+| Tool | URL |
+|---|---|
+| API Gateway | http://localhost:2023 |
+| Kafka UI | http://localhost:8080 |
+| MailHog | http://localhost:8025 |
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## Environment variables
 
-## Support
+| Variable | Purpose | Default in code |
+|---|---|---|
+| `DATABASE_URL` | PostgreSQL connection | host `postgres`, port 5433 |
+| `KAFKA_BROKER` | Kafka address | `localhost:9093` |
+| `JWT_SECRET` | Token verification | `secret` |
+| `JWT_SERCET` | Token signing in auth-service | `secret` |
+| `SMTP_HOST` | Mail server | `localhost` |
+| `SMTP_PORT` | Mail port | `1025` |
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## API endpoints
 
-## Stay in touch
+Paths are as declared in the API gateway.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/auth/register` | No | Create an account |
+| POST | `/auth/login` | No | Get an access token |
+| GET | `/auth/profile` | Token | Current user |
+| GET | `/events` | No | List published events |
+| GET | `/events/:id` | No | Event details |
+| GET | `/events/my-event` | Yes | My events |
+| POST | `/events` | Yes | Create an event |
+| PUT | `/events/:id` | Yes | Update an event |
+| POST | `/events/:id` | Yes | Publish an event |
+| POST | `/tickets` | Yes | Purchase tickets |
+| GET | `/tickets/my-ticket` | Yes | My tickets |
+| GET | `/tickets/id` | Yes | Ticket details (route needs fixing) |
+| POST | `/tickets/:id/cancel` | Yes | Cancel a ticket |
+| POST | `/tickets/check-in` | Yes | Check in a ticket |
+| GET | `/tickets/event/:eventId` | Yes | Tickets for an event |
 
-## License
+## Kafka topics
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+| Topic | Published when |
+|---|---|
+| `user.registered` | A user registers |
+| `user.login` | A user logs in |
+| `event.created` | An event is created |
+| `event.updated` | An event is updated, or a ticket is cancelled |
+| `event.publich` | An event is published |
+| `event.cancelled` | An event is cancelled |
+| `event.purchased` | A ticket is purchased |
+| `event.checked-in` | A ticket is checked in |
+
+## Tests
+
+```bash
+pnpm test
+pnpm test:e2e
+```
+
+## Known limitations
+
+- Gateway and service paths do not match for events, ticket purchase and the personal list routes.
+- The profile route reads a misspelled authorization header.
+- Ticket email payloads are incomplete, and ticket and event cancellation share one topic.
+- Concurrent purchases can exceed event capacity.
+- The full Docker Compose stack needs corrected ports and service URLs.
+- Authentication and internal service access need hardening. Do not deploy publicly yet.

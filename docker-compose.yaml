@@ -93,8 +93,6 @@ services:
       - "1025:1025" # SMTP server
       - "8025:8025" # Web U
 
-
-
   api-gateway:
     build:
       context: .

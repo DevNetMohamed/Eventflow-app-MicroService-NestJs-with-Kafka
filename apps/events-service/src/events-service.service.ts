@@ -34,12 +34,19 @@ export class EventsServiceService implements OnModuleInit {
     const [event] = await this.dbService.db
       .insert(events)
       .values({
-        ...createEventDto,
+        // ...createEventDto,
+        // title: createEventDto.title,
+        // location: createEventDto.location,
+        // date: new Date(createEventDto.date),
+        // price: createEventDto.price || 0,
+        // organizerId,
         title: createEventDto.title,
         location: createEventDto.location,
         date: new Date(createEventDto.date),
-        price: createEventDto.price || 0,
+        price: createEventDto.price,
         organizerId,
+        description: createEventDto.description ?? null,
+        capacity: createEventDto.capacity ?? 100,
       })
       .returning();
 

@@ -1,16 +1,24 @@
 import { Injectable, HttpException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
-import { SERVICES_PORTS } from '@app/common';
+import { AuthResponce, SERVICES_PORTS, UserProfileResponce } from '@app/common';
 
 @Injectable()
 export class AuthService {
   private readonly authServiceUrl = `http://localhost:${SERVICES_PORTS.AUTH_SERVICE}`;
   constructor(private readonly httpService: HttpService) {}
-  async register(data: { email: string; password: string; name: string }) {
+
+  async register(data: {
+    email: string;
+    password: string;
+    name: string;
+  }): Promise<UserProfileResponce> {
     try {
       const response = await firstValueFrom(
-        this.httpService.post(`${this.authServiceUrl}/register`, data),
+        this.httpService.post<UserProfileResponce>(
+          `${this.authServiceUrl}/register`,
+          data,
+        ),
       );
       return response.data;
     } catch (error) {
@@ -18,10 +26,16 @@ export class AuthService {
     }
   }
 
-  async login(data: { email: string; password: string }) {
+  async login(data: {
+    email: string;
+    password: string;
+  }): Promise<AuthResponce> {
     try {
       const response = await firstValueFrom(
-        this.httpService.post(`${this.authServiceUrl}/login`, data),
+        this.httpService.post<AuthResponce>(
+          `${this.authServiceUrl}/login`,
+          data,
+        ),
       );
       return response.data;
     } catch (error) {
@@ -29,14 +43,17 @@ export class AuthService {
     }
   }
 
-  async getProfile(token: string) {
+  async getProfile(token: string): Promise<UserProfileResponce> {
     try {
       const response = await firstValueFrom(
-        this.httpService.get(`${this.authServiceUrl}/profile`, {
-          headers: {
-            Authorization: token,
+        this.httpService.get<UserProfileResponce>(
+          `${this.authServiceUrl}/profile`,
+          {
+            headers: {
+              Authorization: token,
+            },
           },
-        }),
+        ),
       );
       return response.data;
     } catch (error) {
