@@ -15,18 +15,6 @@ EventFlow lets users register, create and browse events, and buy tickets. Organi
 
 ![EventFlow architecture diagram](docs/eventflow-architecture.png)
 
-```
-  Client
-    |
-    v
-  API Gateway (:2023)
-    |-- HTTP --> Auth Service (:2025) ------.
-    |-- HTTP --> Events Service (:2028) ----+--> PostgreSQL
-    '-- HTTP --> Tickets Service (:8004) ---'
-  
-  Auth / Events / Tickets --> Kafka --> Notifications Service (:1006) --> MailHog
-```
-
 | Service | Port | Responsibility |
 |---|---|---|
 | api-gateway | 2023 | Public HTTP entry point, JWT guard |
