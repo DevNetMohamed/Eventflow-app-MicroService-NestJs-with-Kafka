@@ -1,331 +1,163 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
-
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
-
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
 
 # 🎟️ Eventflow App — Microservices with NestJS & Kafka
 
-A production-ready event management platform built with a microservices architecture using NestJS, Apache Kafka, PostgreSQL, and Docker.
+Event ticketing backend built as NestJS microservices with Kafka and PostgreSQL.
 
----
-
-## 📋 Table of Contents
-
-- [Overview](#overview)
-- [Architecture](#architecture)
-- [Services](#services)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-- [Environment Variables](#environment-variables)
-- [API Endpoints](#api-endpoints)
-- [Kafka Topics](#kafka-topics)
-- [Docker Deployment](#docker-deployment)
-- [Running Tests](#running-tests)
-
----
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/devnetmohamed/eventflow-app-microservice-nestjs-with-kafka?utm_source=readme&utm_medium=badge)
 
 ## Overview
 
-Eventflow is a scalable event ticketing platform where users can register, browse events, purchase tickets, and receive email notifications — all powered by an event-driven microservices architecture.
+EventFlow lets users register, create and browse events, and buy tickets. Organizers can publish events and check tickets in. Clients talk to an API gateway over HTTP, the gateway calls the internal services over HTTP, and services publish domain events to Kafka. The notifications service consumes them and sends email.
 
----
+**Status:** work in progress. See [Known limitations](#known-limitations) before running the full flow.
 
 ## Architecture
 
+![EventFlow architecture diagram](docs/eventflow-architecture.png)
+
 ```
-                        ┌─────────────────┐
-                        │   API Gateway   │  :3000
-                        │  (HTTP Entry)   │
-                        └────────┬────────┘
-                                 │
-              ┌──────────────────┼──────────────────┐
-              │                  │                  │
-     ┌────────▼───────┐ ┌────────▼───────┐ ┌───────▼────────┐
-     │  Auth Service  │ │ Events Service │ │Tickets Service │
-     │    :2025       │ │    :3002       │ │    :3003       │
-     └────────┬───────┘ └────────┬───────┘ └───────┬────────┘
-              │                  │                  │
-              └──────────────────┼──────────────────┘
-                                 │
-                        ┌────────▼────────┐
-                        │  Apache Kafka   │
-                        └────────┬────────┘
-                                 │
-                   ┌─────────────▼─────────────┐
-                   │   Notifications Service   │
-                   │          :3006            │
-                   └───────────────────────────┘
-                                 │
-                        ┌────────▼────────┐
-                        │    MailHog      │  :8025
-                        └─────────────────┘
+  Client
+    |
+    v
+  API Gateway (:2023)
+    |-- HTTP --> Auth Service (:2025) ------.
+    |-- HTTP --> Events Service (:2028) ----+--> PostgreSQL
+    '-- HTTP --> Tickets Service (:8004) ---'
+  
+  Auth / Events / Tickets --> Kafka --> Notifications Service (:1006) --> MailHog
 ```
 
----
-
-## Services
-
-| Service | Port | Description |
+| Service | Port | Responsibility |
 |---|---|---|
-| **api-gateway** | 3000 | Single entry point — routes requests to microservices |
-| **auth-service** | 2025 | User registration, login, JWT authentication |
-| **events-service** | 3002 | Create, update, delete, and browse events |
-| **tickets-service** | 3003 | Purchase and manage tickets |
-| **notifications-service** | 3006 | Sends emails via Kafka events (MailHog) |
+| api-gateway | 2023 | Public HTTP entry point, JWT guard |
+| auth-service | 2025 | Registration, login, profile |
+| events-service | 2028 | Create, update, publish and list events |
+| tickets-service | 8004 | Purchase, cancel and check in tickets |
+| notifications-service | 1006 | Email on Kafka events |
 
----
+## Tech stack
 
-## Tech Stack
+- NestJS 11 monorepo in TypeScript
+- Apache Kafka through KafkaJS
+- PostgreSQL 16 with Drizzle ORM
+- JWT authentication with Passport
+- Nodemailer with MailHog for local email
+- Docker Compose, pnpm and Jest
 
-| Category | Technology |
-|---|---|
-| Framework | NestJS (Monorepo) |
-| Language | TypeScript |
-| Message Broker | Apache Kafka (KafkaJS) |
-| Database | PostgreSQL + Drizzle ORM |
-| Authentication | JWT + Passport |
-| Email | Nodemailer + MailHog |
-| Containerization | Docker + Docker Compose |
-| Package Manager | pnpm |
-| Testing | Jest + ts-jest |
-
----
-
-## Project Structure
+## Project structure
 
 ```
-Eventflow-app-MicroService-NestJs-with-Kafka/
-├── apps/
-│   ├── api-gateway/          # HTTP gateway — routes to microservices
-│   │   └── src/
-│   │       ├── auth/         # Auth proxy routes
-│   │       ├── events/       # Events proxy routes
-│   │       └── tickets/      # Tickets proxy routes
-│   ├── auth-service/         # Authentication microservice
-│   ├── events-service/       # Events management microservice
-│   ├── tickets-service/      # Tickets purchasing microservice
-│   └── notifications-service/ # Email notifications microservice
-│       └── src/
-│           └── email.service.ts
-├── libs/
-│   ├── common/               # Shared DTOs, interfaces, constants, utils
-│   │   └── src/
-│   │       ├── dto/          # register, login, create-event, purchase-ticket...
-│   │       ├── interfaces/   # user, response interfaces
-│   │       └── utils/
-│   ├── database/             # Drizzle ORM setup & schemas
-│   │   └── src/
-│   │       └── schema/       # users, events, tickets tables
-│   └── kafka/                # Kafka module, service & topic constants
-├── Dockerfile
-├── docker-compose.yml
-├── nest-cli.json
-├── package.json
-└── pnpm-lock.yaml
+apps/
+  api-gateway/
+  auth-service/
+  events-service/
+  tickets-service/
+  notifications-service/
+libs/
+  common/      DTOs, interfaces, constants
+  database/    Drizzle connection and schema
+  kafka/       Kafka module and topic names
+drizzle/       SQL migrations
 ```
 
----
+## Getting started
 
-## Getting Started
-
-### Prerequisites
-
-- Node.js v20+
-- pnpm
-- Docker & Docker Compose
-
-### Installation
+You need Node.js 20, pnpm and Docker with Compose.
 
 ```bash
-# Clone the repository
 git clone https://github.com/DevNetMohamed/Eventflow-app-MicroService-NestJs-with-Kafka.git
 cd Eventflow-app-MicroService-NestJs-with-Kafka
-
-# Install dependencies
 pnpm install
+
+# infrastructure only
+docker compose up -d zookeeper kafka kafka-ui postgres mailhog
 ```
 
-### Run infrastructure (Kafka, PostgreSQL, MailHog)
+Set these variables in every terminal that runs a service, then apply the migrations:
 
 ```bash
-docker compose up -d postgres kafka zookeeper mailhog
+export DATABASE_URL=postgres://eventflowapp:eventflow_password@localhost:5433/eventflowapp
+export KAFKA_BROKER=localhost:9093
+export JWT_SECRET=change-me
+export JWT_SERCET=change-me   # auth-service signs with this spelling
+
+pnpm drizzle-kit migrate
 ```
 
-### Run a service locally
+Start each service in its own terminal:
 
 ```bash
-# Auth service
-pnpm run start:dev auth-service
-
-# Events service
-pnpm run start:dev events-service
-
-# Tickets service
-pnpm run start:dev tickets-service
-
-# Notifications service
-pnpm run start:dev notifications-service
-
-# API Gateway
-pnpm run start:dev api-gateway
+pnpm start:dev api-gateway
+pnpm start:dev auth-service
+pnpm start:dev events-service
+pnpm start:dev tickets-service
+pnpm start:dev notifications-service
 ```
 
----
+| Tool | URL |
+|---|---|
+| API Gateway | http://localhost:2023 |
+| Kafka UI | http://localhost:8080 |
+| MailHog | http://localhost:8025 |
 
-## Environment Variables
+## Environment variables
 
-Create a `.env` file in the project root:
+| Variable | Purpose | Default in code |
+|---|---|---|
+| `DATABASE_URL` | PostgreSQL connection | host `postgres`, port 5433 |
+| `KAFKA_BROKER` | Kafka address | `localhost:9093` |
+| `JWT_SECRET` | Token verification | `secret` |
+| `JWT_SERCET` | Token signing in auth-service | `secret` |
+| `SMTP_HOST` | Mail server | `localhost` |
+| `SMTP_PORT` | Mail port | `1025` |
 
-```env
-# Database
-DATABASE_URL=postgres://eventflowapp:eventflow_password@localhost:5432/eventflowapp
+## API endpoints
 
-# JWT
-JWT_SECRET=your_jwt_secret_key
-JWT_EXPIRES_IN=7d
+Paths are as declared in the API gateway.
 
-# Kafka
-KAFKA_BROKER=localhost:9092
-
-# Email (MailHog for local dev)
-SMTP_HOST=localhost
-SMTP_PORT=1025
-
-# Service Ports
-PORT=3000                # api-gateway
-AUTH_SERVICE_PORT=2025
-EVENTS_SERVICE_PORT=3002
-TICKETS_SERVICE_PORT=3003
-NOTIFICATIONS_SERVICE_PORT=3006
-```
-
-> **Note:** When running inside Docker, replace `localhost` with the service name (e.g. `postgres`, `kafka`, `mailhog`)
-
----
-
-## API Endpoints
-
-### Auth — `/` (via api-gateway)
-
-| Method | Endpoint | Description | Auth |
+| Method | Path | Auth | Description |
 |---|---|---|---|
-| POST | `/register` | Register a new user | No |
-| POST | `/login` | Login and get JWT token | No |
-| GET | `/profile` | Get current user profile | Yes |
+| POST | `/auth/register` | No | Create an account |
+| POST | `/auth/login` | No | Get an access token |
+| GET | `/auth/profile` | Token | Current user |
+| GET | `/events` | No | List published events |
+| GET | `/events/:id` | No | Event details |
+| GET | `/events/my-event` | Yes | My events |
+| POST | `/events` | Yes | Create an event |
+| PUT | `/events/:id` | Yes | Update an event |
+| POST | `/events/:id` | Yes | Publish an event |
+| POST | `/tickets` | Yes | Purchase tickets |
+| GET | `/tickets/my-ticket` | Yes | My tickets |
+| GET | `/tickets/id` | Yes | Ticket details (route needs fixing) |
+| POST | `/tickets/:id/cancel` | Yes | Cancel a ticket |
+| POST | `/tickets/check-in` | Yes | Check in a ticket |
+| GET | `/tickets/event/:eventId` | Yes | Tickets for an event |
 
-### Events — `/events`
+## Kafka topics
 
-| Method | Endpoint | Description | Auth |
-|---|---|---|---|
-| GET | `/events` | Get all events | No |
-| POST | `/events` | Create a new event | Yes |
-| PUT | `/events/:id` | Update an event | Yes |
-| DELETE | `/events/:id` | Delete an event | Yes |
+| Topic | Published when |
+|---|---|
+| `user.registered` | A user registers |
+| `user.login` | A user logs in |
+| `event.created` | An event is created |
+| `event.updated` | An event is updated, or a ticket is cancelled |
+| `event.publich` | An event is published |
+| `event.cancelled` | An event is cancelled |
+| `event.purchased` | A ticket is purchased |
+| `event.checked-in` | A ticket is checked in |
 
-### Tickets — `/tickets`
-
-| Method | Endpoint | Description | Auth |
-|---|---|---|---|
-| POST | `/tickets/purchase` | Purchase a ticket | Yes |
-| GET | `/tickets` | Get user tickets | Yes |
-| POST | `/tickets/check-in` | Check in a ticket | Yes |
-
----
-
-## Kafka Topics
-
-| Topic | Producer | Consumer | Description |
-|---|---|---|---|
-| `user.registered` | auth-service | notifications-service | Sends welcome email |
-| `ticket.purchased` | tickets-service | notifications-service | Sends ticket confirmation email |
-| `ticket.cancelled` | tickets-service | notifications-service | Sends cancellation email |
-| `event.cancelled` | events-service | notifications-service | Sends event cancellation to organizer |
-
----
-
-## Docker Deployment
-
-### Build locally first (required if behind corporate firewall)
+## Tests
 
 ```bash
-pnpm install
-pnpm run build notifications-service
-# repeat for each service
+pnpm test
+pnpm test:e2e
 ```
 
-### Run all services
+## Known limitations
 
-```bash
-docker compose up -d
-```
-
-### Run a specific service
-
-```bash
-docker compose up -d notifications-service
-```
-
-### View logs
-
-```bash
-docker compose logs -f notifications-service
-```
-
----
-
-## Running Tests
-
-```bash
-# Unit tests
-pnpm run test
-
-# Watch mode
-pnpm run test:watch
-
-# Test coverage
-pnpm run test:cov
-
-# E2E tests
-pnpm run test:e2e
-```
-
----
-
-## 📬 Email Testing
-
-MailHog is used for local email testing. After running Docker Compose, visit:
-
-```
-http://localhost:8025
-```
-
-All emails sent by the notifications-service will appear here.
-
----
-
-## 📄 License
-
-MIT License — feel free to use and modify.
-
----
-
-<p align="center">Built with ❤️ using NestJS, Kafka & Docker</p>
+- Gateway and service paths do not match for events, ticket purchase and the personal list routes.
+- The profile route reads a misspelled authorization header.
+- Ticket email payloads are incomplete, and ticket and event cancellation share one topic.
+- Concurrent purchases can exceed event capacity.
+- The full Docker Compose stack needs corrected ports and service URLs.
+- Authentication and internal service access need hardening. Do not deploy publicly yet.
